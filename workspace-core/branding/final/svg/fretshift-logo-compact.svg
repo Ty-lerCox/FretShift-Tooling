@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 240" width="920" height="240" role="img" aria-label="FretShift Compact Header Logo">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&amp;display=swap');
+    .word {
+      font-family: 'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif;
+      font-weight: 800;
+      font-size: 148px;
+      letter-spacing: 3px;
+    }
+  </style>
+  <g transform="translate(24, 16) scale(1.66)">
+    <polygon fill="#F8FAFC" points="14,28 23,28 23,109 14,118"/>
+    <polygon fill="#F8FAFC" points="28,28 37,28 37,95 28,104"/>
+    <polygon fill="#F8FAFC" points="42,28 69,28 54,43 52,43 52,58 95,58 80,73 52,73 52,80 42,90"/>
+    <polygon fill="#00D3FF" points="69,28 79,28 93,14 120,14 105,29 98,29 84,43 54,43"/>
+  </g>
+  <text x="256" y="172" class="word"><tspan fill="#F8FAFC">FRET</tspan><tspan fill="#00D3FF">SHIFT</tspan></text>
+</svg>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS1591</NoWarn>
+    <YargWorktreeDir Condition="'$(YargWorktreeDir)' == ''">C:\Dev\YARG-Online</YargWorktreeDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(YargWorktreeDir)\YARG.Core\YARG.Core\YARG.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(YargWorktreeDir)\Assets\Packages\sqlite-net.1.6.292\content\SQLite.cs" Link="SqliteNet\SQLite.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\AccountRecords.cs" Link="Accounts\AccountRecords.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\BandRecords.cs" Link="Accounts\BandRecords.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\SplitCareerCalculator.cs" Link="Accounts\SplitCareerCalculator.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\AccountDatabase.cs" Link="Accounts\AccountDatabase.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\CurrencyPayoutCalculator.cs" Link="Accounts\CurrencyPayoutCalculator.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\AchievementModels.cs" Link="Accounts\AchievementModels.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\AchievementEngine.cs" Link="Accounts\AchievementEngine.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Accounts\AccountProgressionService.cs" Link="Accounts\AccountProgressionService.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Tour\TourModels.cs" Link="Tour\TourModels.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Tour\TourCatalog.cs" Link="Tour\TourCatalog.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Tour\TourSlotMatcher.cs" Link="Tour\TourSlotMatcher.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Tour\ShopModels.cs" Link="Tour\ShopModels.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Tour\ShopCatalog.cs" Link="Tour\ShopCatalog.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Tour\TourProgressionService.cs" Link="Tour\TourProgressionService.cs" />
+    <Compile Include="$(YargWorktreeDir)\Assets\Script\Online\OnlineProgressionSettlement.cs" Link="Online\OnlineProgressionSettlement.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(YargWorktreeDir)\Assets\Plugins\Sqlite3\Windows\x86_64\sqlite3.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

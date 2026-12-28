@@ -1,0 +1,57 @@
+{
+    "schemaVersion":  1,
+    "octaveVersion":  "1.0.32",
+    "pythonVersion":  "3.12.10",
+    "requirementsSha256":  "1c51530d18b8a3ccb95e87c8a747bea6b228a6d5e49f5a69f74f2c3005e02030",
+    "strumWorkerParity":  true,
+    "files":  [
+                  {
+                      "backupFile":  "strum_worker.py",
+                      "bytes":  167884,
+                      "sha256":  "68126cf255ffe0154627b2dd35c82eb61171adc502e7fba01400f3ea202dcbc2",
+                      "targets":  [
+                                      {
+                                          "root":  "OctaveInstallDir",
+                                          "relativePath":  "resources\\app.asar.unpacked\\resources\\strum\\strum_worker.py"
+                                      },
+                                      {
+                                          "root":  "OctaveInstallDir",
+                                          "relativePath":  "resources\\resources\\strum\\strum_worker.py"
+                                      }
+                                  ]
+                  },
+                  {
+                      "backupFile":  "chart_enhancer.py",
+                      "bytes":  59979,
+                      "sha256":  "ad909a455a23db3af5cc17376c6d118092d246b7b6de3893408d07091c626f0d",
+                      "targets":  [
+                                      {
+                                          "root":  "OctaveAppDataDir",
+                                          "relativePath":  "cache\\strum\\strum-source\\scripts\\chart_enhancer.py"
+                                      }
+                                  ]
+                  },
+                  {
+                      "backupFile":  "batch_pipeline.py",
+                      "bytes":  104098,
+                      "sha256":  "f0142f91e1201186fd13af26429fb1e925148895fe21dc850b0342bf18e8c9f5",
+                      "targets":  [
+                                      {
+                                          "root":  "OctaveAppDataDir",
+                                          "relativePath":  "cache\\strum\\strum-source\\scripts\\batch_pipeline.py"
+                                      }
+                                  ]
+                  },
+                  {
+                      "backupFile":  "vocals_charter.py",
+                      "bytes":  92477,
+                      "sha256":  "5f5a901b9ed6193d07ceef157b0ab2f1cc873de8acf6f703770e2333b0f9bd4f",
+                      "targets":  [
+                                      {
+                                          "root":  "OctaveAppDataDir",
+                                          "relativePath":  "cache\\strum\\strum-source\\scripts\\vocals_charter.py"
+                                      }
+                                  ]
+                  }
+              ]
+}

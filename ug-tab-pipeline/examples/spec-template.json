@@ -1,0 +1,49 @@
+{
+  "artist": "Artist Name",
+  "title": "Song Title",
+  "url": "https://tabs.ultimate-guitar.com/tab/artist-name/song-title-official-0000000",
+  "viewport": {
+    "width": 1463,
+    "height": 1306
+  },
+  "tracks": [
+    {
+      "track_label": "Lead Guitar",
+      "meta_line": "Tuning: E A D G B E  ·  Key: C  ·  Capo: No capo",
+      "output_pdf": "C:\\Dev\\YARG-Workspace\\tabs\\Artist Name - Song Title\\Artist Name - Song Title - Guitar Tab.pdf",
+      "frames": [
+        {
+          "path": "C:\\path\\to\\screenshots\\guitar_frame_00.png",
+          "scoreY": 332,
+          "scoreHeight": 3896,
+          "clip": { "x": 255, "y": 332, "width": 1107, "height": 926 }
+        },
+        {
+          "path": "C:\\path\\to\\screenshots\\guitar_frame_01.png",
+          "scoreY": -268,
+          "scoreHeight": 3896,
+          "clip": { "x": 255, "y": 105, "width": 1107, "height": 1153 }
+        }
+      ]
+    },
+    {
+      "track_label": "Vocal Melody",
+      "meta_line": "Tuning: E A D G B E  ·  Key: C  ·  Capo: No capo",
+      "output_pdf": "C:\\Dev\\YARG-Workspace\\tabs\\Artist Name - Song Title\\Artist Name - Song Title - Vocal Melody.pdf",
+      "frames": [
+        {
+          "path": "C:\\path\\to\\screenshots\\vocal_frame_00.png",
+          "scoreY": 332,
+          "scoreHeight": 3417,
+          "clip": { "x": 255, "y": 332, "width": 1107, "height": 926 }
+        },
+        {
+          "path": "C:\\path\\to\\screenshots\\vocal_frame_01.png",
+          "scoreY": -268,
+          "scoreHeight": 3417,
+          "clip": { "x": 255, "y": 105, "width": 1107, "height": 1153 }
+        }
+      ]
+    }
+  ]
+}

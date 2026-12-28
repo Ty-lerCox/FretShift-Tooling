@@ -1,0 +1,104 @@
+# ============================================================================
+# FretShift-Private-Tooling — Strict Security, Copyright & Artifact Guardrails
+# ============================================================================
+
+# Secrets, Credentials, Keys, Cookies & Browser Profiles (NEVER COMMIT)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.kdbx
+*.jks
+*secret*
+*secrets*
+*credential*
+*credentials*
+*oauth*
+*cookie*
+*cookies*
+Cookies
+Cookies-journal
+Local State
+Login Data*
+Web Data*
+*.token
+auth.json
+service-account*.json
+firebase-adminsdk*.json
+
+# Databases & User Runtime State
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Copyrighted Audio & Video Media (NEVER COMMIT)
+*.ogg
+*.opus
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.aac
+*.wma
+*.aiff
+*.mp4
+*.mkv
+*.mov
+*.webm
+
+# Copyrighted Sheet Music / Tablature Exports (NEVER COMMIT)
+*.pdf
+*.gp
+*.gp3
+*.gp4
+*.gp5
+*.gpx
+*.ptb
+
+# Large Binaries, Native Libraries & ML Checkpoints
+*.exe
+*.dll
+*.pdb
+*.so
+*.dylib
+*.bin
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+*.asar
+
+# .NET / C# Build & IDE Artifacts
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+# Python Caches & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# OS & Temporary Files
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.temp
+*.bak
+*.swp
+*~

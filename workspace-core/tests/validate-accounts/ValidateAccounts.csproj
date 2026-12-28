@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS0168;CS0414;CS0649;CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Packages\sqlite-net.1.6.292\content\SQLite.cs" Link="SQLite.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\AccountRecords.cs" Link="AccountRecords.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\BandRecords.cs" Link="BandRecords.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\SplitCareerCalculator.cs" Link="SplitCareerCalculator.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\AccountDatabase.cs" Link="AccountDatabase.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\CurrencyPayoutCalculator.cs" Link="CurrencyPayoutCalculator.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\AchievementModels.cs" Link="AchievementModels.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\AchievementEngine.cs" Link="AchievementEngine.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\AccountProgressionService.cs" Link="AccountProgressionService.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\TourModels.cs" Link="TourModels.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\TourCatalog.cs" Link="TourCatalog.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\TourSlotMatcher.cs" Link="TourSlotMatcher.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\ShopModels.cs" Link="ShopModels.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\ShopCatalog.cs" Link="ShopCatalog.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\TourProgressionService.cs" Link="TourProgressionService.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="YARG.Core">
+      <HintPath>C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom\Guitar Pro Linker\YARG.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom\YARG_Data\Managed\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Dev\YARG-RealGuitar\Assets\Plugins\Sqlite3\Windows\x86_64\sqlite3.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

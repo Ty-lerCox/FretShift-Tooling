@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 512" width="1024" height="512" role="img" aria-label="FretShift Monochrome Horizontal Lockup">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&amp;family=Inter:wght@600&amp;display=swap');
+    .word {
+      font-family: 'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif;
+      font-weight: 800;
+      font-size: 162px;
+      letter-spacing: 3px;
+      fill: #FFFFFF;
+    }
+    .sub {
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      font-weight: 600;
+      font-size: 32px;
+      letter-spacing: 9px;
+      fill: #FFFFFF;
+      fill-opacity: 0.78;
+    }
+  </style>
+  <g transform="translate(82, 134) scale(1.90)">
+    <polygon fill="#FFFFFF" points="14,28 23,28 23,109 14,118"/>
+    <polygon fill="#FFFFFF" points="28,28 37,28 37,95 28,104"/>
+    <polygon fill="#FFFFFF" points="42,28 69,28 54,43 52,43 52,58 95,58 80,73 52,73 52,80 42,90"/>
+    <polygon fill="#FFFFFF" points="69,28 79,28 93,14 120,14 105,29 98,29 84,43 54,43"/>
+  </g>
+  <text x="346" y="294" class="word">FRETSHIFT</text>
+  <text x="350" y="346" class="sub">A YARG FORK</text>
+</svg>

@@ -18,6 +18,7 @@
     <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Accounts\AccountProgressionService.cs" Link="AccountProgressionService.cs" />
     <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\TourModels.cs" Link="TourModels.cs" />
     <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\TourCatalog.cs" Link="TourCatalog.cs" />
+    <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\DynamicTourGenerator.cs" Link="DynamicTourGenerator.cs" />
     <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\TourSlotMatcher.cs" Link="TourSlotMatcher.cs" />
     <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\ShopModels.cs" Link="ShopModels.cs" />
     <Compile Include="C:\Dev\YARG-RealGuitar\Assets\Script\Tour\ShopCatalog.cs" Link="ShopCatalog.cs" />

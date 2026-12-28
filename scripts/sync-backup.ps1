@@ -7,11 +7,15 @@
       1. Global Antigravity skills (%USERPROFILE%\.gemini\config\skills\ -> skills/)
       2. Patched OCTAVE / STRUM GPU scripts + SHA-256 manifest (-> octave-strum-patches/)
       3. Ultimate Guitar zero-prompt canvas stitcher script (-> ug-tab-pipeline/)
-      4. Workspace core docs, tracklist index, brand vector SVGs, and C# validation harnesses
-         (C:\Dev\YARG-Workspace\ -> workspace-core/, excluding bin/, obj/, PDFs, and large rasters)
+      4. Workspace core docs, upstream PR patches, release notes/checksums, tracklist index,
+         brand vector SVGs, and C# validation harnesses (C:\Dev\YARG-Workspace\ -> workspace-core/)
+      5. 3D .yarginst & procedural double-neck mesh factory scripts, shims, manifests, and audit
+         playbooks (C:\Dev\YARG-Workspace\custom-content-lab\ -> workspace-core/custom-content-lab/,
+         strictly excluding .yarginst, .png, .fbx/.obj, and Unity Library/Temp/Logs caches)
     Then runs an automated security gate guaranteeing ZERO secrets, tokens, cookies, audio stems,
-    copyrighted PDFs, or oversized binaries exist in the working tree, prints git status & diff,
-    and optionally commits & pushes ONLY after verifying GitHub repo visibility == PRIVATE.
+    copyrighted PDFs, .yarginst/PNG/mesh binaries, or oversized files exist in the working tree,
+    prints git status & diff, and optionally commits & pushes ONLY after verifying GitHub repo
+    visibility == PRIVATE.
 
 .PARAMETER DryRun
     Compare live sources against the backup repo and run all security/privacy gates without
@@ -38,7 +42,7 @@ param(
     [switch]$DryRun,
     [switch]$Commit,
     [switch]$Push,
-    [string]$Message = "chore(backup): sync skills, OCTAVE patches, UG pipeline, and workspace core"
+    [string]$Message = "chore(backup): sync skills, OCTAVE patches, 3D yarginst factory, upstream PRs, and workspace core"
 )
 
 Set-StrictMode -Version Latest
@@ -83,8 +87,14 @@ function Sync-FilteredDirectory {
         [Parameter(Mandatory = $true)][string]$SourceDir,
         [Parameter(Mandatory = $true)][string]$DestinationDir,
         [string[]]$IncludeExtensions = @(),
-        [string[]]$ExcludeDirNames = @('__pycache__', 'bin', 'obj', '.vs', '.git', 'node_modules'),
-        [string[]]$ExcludeExtensions = @('.pyc', '.pyo', '.ogg', '.opus', '.mp3', '.wav', '.flac', '.pdf', '.exe', '.dll', '.pdb', '.user', '.tmp', '.bak'),
+        [string[]]$ExcludeDirNames = @('__pycache__', 'bin', 'obj', '.vs', '.git', 'node_modules', 'Library', 'Temp', 'Logs', 'UserSettings'),
+        [string[]]$ExcludeExtensions = @(
+            '.pyc', '.pyo', '.ogg', '.opus', '.mp3', '.wav', '.flac', '.pdf',
+            '.exe', '.dll', '.pdb', '.user', '.tmp', '.bak', '.log',
+            '.yarginst', '.yargchar', '.yarground', '.png', '.jpg', '.jpeg', '.webp', '.ico',
+            '.fbx', '.obj', '.mtl', '.glb', '.gltf', '.zip', '.7z', '.tar', '.gz', '.nupkg',
+            '.asset', '.mat', '.prefab', '.meta', '.unity'
+        ),
         [string[]]$ExcludeFileNames = @('desktop.ini', 'Thumbs.db', '.DS_Store')
     )
     if (-not (Test-Path $SourceDir)) {
@@ -133,11 +143,11 @@ if ($DryRun) {
 }
 
 # 1. Sync Global Skills
-Write-Host "`n[1/5] Syncing Global Antigravity Skills ..." -ForegroundColor Cyan
+Write-Host "`n[1/6] Syncing Global Antigravity Skills ..." -ForegroundColor Cyan
 Sync-FilteredDirectory -SourceDir $SkillsSourceDir -DestinationDir (Join-Path $RepoRoot "skills")
 
 # 2. Sync OCTAVE / STRUM Patches + Deterministic SHA-256 Manifest
-Write-Host "[2/5] Syncing Proprietary OCTAVE / STRUM Patches ..." -ForegroundColor Cyan
+Write-Host "[2/6] Syncing Proprietary OCTAVE / STRUM Patches ..." -ForegroundColor Cyan
 $strumUnpacked = Join-Path $OctaveInstallDir "resources\app.asar.unpacked\resources\strum\strum_worker.py"
 $strumResources = Join-Path $OctaveInstallDir "resources\resources\strum\strum_worker.py"
 $strumScripts = Join-Path $OctaveAppDataDir "cache\strum\strum-source\scripts"
@@ -233,7 +243,7 @@ if (($existingManifest -replace "`r`n", "`n") -ne ($manifestJson -replace "`r`n"
 }
 
 # 3. Sync Ultimate Guitar Tab Stitcher Script
-Write-Host "[3/5] Syncing Ultimate Guitar Zero-Prompt Stitcher ..." -ForegroundColor Cyan
+Write-Host "[3/6] Syncing Ultimate Guitar Zero-Prompt Stitcher ..." -ForegroundColor Cyan
 $ugDst = Join-Path $RepoRoot "ug-tab-pipeline\stitch_ug_tab_pdf.py"
 if (Test-Path $UgStitcherSource) {
     Sync-SingleFile -Source $UgStitcherSource -Destination $ugDst
@@ -244,24 +254,47 @@ if (Test-Path $UgStitcherSource) {
     throw "Neither $UgStitcherSource nor $ugDst exists!"
 }
 
-# 4. Sync Workspace Core (AGENTS.md, docs, data, brand SVGs, standalone C# validation harnesses)
-Write-Host "[4/5] Syncing Workspace Core Docs, Tracklist, Brand SVGs & C# Harnesses ..." -ForegroundColor Cyan
+# 4. Sync Workspace Core (AGENTS.md, docs, upstream PR patches, release notes, tracklist, brand SVGs, C# harnesses)
+Write-Host "[4/6] Syncing Workspace Core Docs, Upstream PRs, Tracklist, Brand SVGs & C# Harnesses ..." -ForegroundColor Cyan
 $wsDst = Join-Path $RepoRoot "workspace-core"
 Sync-SingleFile -Source (Join-Path $WorkspaceSourceDir "AGENTS.md") -Destination (Join-Path $wsDst "AGENTS.md")
 Sync-FilteredDirectory -SourceDir (Join-Path $WorkspaceSourceDir "docs") -DestinationDir (Join-Path $wsDst "docs") -IncludeExtensions @('.md')
+if (Test-Path (Join-Path $WorkspaceSourceDir "upstream-prs")) {
+    Sync-FilteredDirectory -SourceDir (Join-Path $WorkspaceSourceDir "upstream-prs") -DestinationDir (Join-Path $wsDst "upstream-prs") -IncludeExtensions @('.patch', '.md')
+}
+if (Test-Path (Join-Path $WorkspaceSourceDir "releases")) {
+    Sync-FilteredDirectory -SourceDir (Join-Path $WorkspaceSourceDir "releases") -DestinationDir (Join-Path $wsDst "releases") -IncludeExtensions @('.md', '.txt')
+}
 Sync-SingleFile -Source (Join-Path $WorkspaceSourceDir "data\rb_gh_tracks.json") -Destination (Join-Path $wsDst "data\rb_gh_tracks.json")
 Sync-SingleFile -Source (Join-Path $WorkspaceSourceDir "branding\ART_DIRECTION.md") -Destination (Join-Path $wsDst "branding\ART_DIRECTION.md")
 Sync-SingleFile -Source (Join-Path $WorkspaceSourceDir "branding\BRAND_KIT.md") -Destination (Join-Path $wsDst "branding\BRAND_KIT.md")
+if (Test-Path (Join-Path $WorkspaceSourceDir "branding\final\web\README_DRAFT.md")) {
+    Sync-SingleFile -Source (Join-Path $WorkspaceSourceDir "branding\final\web\README_DRAFT.md") -Destination (Join-Path $wsDst "branding\final\web\README_DRAFT.md")
+}
 Sync-FilteredDirectory -SourceDir (Join-Path $WorkspaceSourceDir "branding\final\svg") -DestinationDir (Join-Path $wsDst "branding\final\svg") -IncludeExtensions @('.svg')
 Sync-FilteredDirectory -SourceDir (Join-Path $WorkspaceSourceDir "tests") -DestinationDir (Join-Path $wsDst "tests") -IncludeExtensions @('.cs', '.csproj', '.md', '.json')
 
-# 5. Security, Secret, Copyrighted Media & Oversized Binary Gate
-Write-Host "[5/5] Running Secret, Media & Large-Binary Safety Gate ..." -ForegroundColor Cyan
+# 5. Sync 3D .yarginst & Procedural Double-Neck Mesh Factory (scripts, manifests, shims, and audit docs ONLY)
+Write-Host "[5/6] Syncing 3D .yarginst & Procedural Double-Neck Mesh Factory ..." -ForegroundColor Cyan
+$cclSrc = Join-Path $WorkspaceSourceDir "custom-content-lab"
+if (Test-Path $cclSrc) {
+    Sync-FilteredDirectory `
+        -SourceDir $cclSrc `
+        -DestinationDir (Join-Path $wsDst "custom-content-lab") `
+        -IncludeExtensions @('.cs', '.py', '.json', '.md', '.txt')
+}
+
+# 6. Security, Secret, Copyrighted Media & Oversized Binary Gate
+Write-Host "[6/6] Running Secret, Media & Large-Binary Safety Gate ..." -ForegroundColor Cyan
 $blockedExts = @(
     '.ogg', '.opus', '.mp3', '.wav', '.flac', '.m4a', '.aac',
     '.pdf', '.gp', '.gp3', '.gp4', '.gp5', '.gpx',
     '.exe', '.dll', '.pdb', '.bin', '.pt', '.pth', '.onnx', '.safetensors',
-    '.pem', '.key', '.pfx', '.p12', '.db', '.sqlite', '.sqlite3'
+    '.pem', '.key', '.pfx', '.p12', '.db', '.sqlite', '.sqlite3',
+    '.yarginst', '.yargchar', '.yarground',
+    '.png', '.jpg', '.jpeg', '.webp', '.ico',
+    '.fbx', '.obj', '.mtl', '.glb', '.gltf',
+    '.zip', '.7z', '.tar', '.gz', '.nupkg'
 )
 $maxBytes = 5 * 1024 * 1024
 
@@ -308,7 +341,7 @@ if ($violations.Count -gt 0) {
     throw "Aborting due to $($violations.Count) security/media policy violation(s)!"
 }
 
-Write-Host ("  [PASS] Scanned {0} repo files: 0 secrets, 0 audio/PDF media, 0 oversized binaries." -f $repoFiles.Count) -ForegroundColor Green
+Write-Host ("  [PASS] Scanned {0} repo files: 0 secrets, 0 audio/PDF media, 0 .yarginst/PNG/mesh binaries, 0 oversized files." -f $repoFiles.Count) -ForegroundColor Green
 Write-Host ("  Sync stats: {0} updated/copied, {1} stale removed, {2} unchanged." -f $script:CopiedFiles, $script:RemovedFiles, $script:UnchangedFiles) -ForegroundColor Cyan
 
 Write-Host "`n--- Git Working Tree Status ---" -ForegroundColor Cyan

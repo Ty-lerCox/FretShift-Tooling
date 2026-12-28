@@ -155,6 +155,71 @@ internal static class Program
         Assert(OnlinePacketCodec.TryDecodeLanBeacon(beaconBytes, "192.168.1.10", out var beacon) &&
                beacon.BandName == "The Midnight Chords" && beacon.HostPort == 27777 && beacon.CurrentPeers == 2 && beacon.EraNumber == 3,
             "LAN discovery beacon round-trip succeeded");
+
+        // Critical #1: Mode-matched remote BaseStats factory across ALL 9 ScoreCard game modes
+        var modesToCheck = new (GameMode Mode, Instrument Inst, Type ExpectedType, float Percent, bool IsFc)[]
+        {
+            (GameMode.FiveFretGuitar, Instrument.FiveFretGuitar, typeof(YARG.Core.Engine.Guitar.GuitarStats), 0.985f, false),
+            (GameMode.SixFretGuitar, Instrument.SixFretGuitar, typeof(YARG.Core.Engine.Guitar.GuitarStats), 1.0f, true),
+            (GameMode.ProGuitar, Instrument.ProGuitar_22Fret, typeof(YARG.Core.Engine.Guitar.GuitarStats), 0.94f, false),
+            (GameMode.FourLaneDrums, Instrument.ProDrums, typeof(YARG.Core.Engine.Drums.DrumsStats), 0.97f, false),
+            (GameMode.FiveLaneDrums, Instrument.FiveLaneDrums, typeof(YARG.Core.Engine.Drums.DrumsStats), 1.0f, true),
+            (GameMode.EliteDrums, Instrument.EliteDrums, typeof(YARG.Core.Engine.Drums.DrumsStats), 0.91f, false),
+            (GameMode.Vocals, Instrument.Vocals, typeof(YARG.Core.Engine.Vocals.VocalsStats), 0.625f, false),
+            (GameMode.PartyVocals, Instrument.Harmony, typeof(YARG.Core.Engine.Vocals.VocalsStats), 1.0f, true),
+            (GameMode.ProKeys, Instrument.ProKeys, typeof(YARG.Core.Engine.Keys.KeysStats), 1.0f, true),
+        };
+        bool allModesValid = true;
+        foreach (var (mode, inst, expectedType, pct, isFc) in modesToCheck)
+        {
+            var seat = new FinalSeatScoreSummary
+            {
+                SeatId = 1,
+                OwnerPeerId = 2,
+                DisplayName = "RemotePlayer",
+                GameMode = mode,
+                Instrument = inst,
+                Difficulty = Difficulty.Expert,
+                PersonalScore = 123456,
+                BandBonusScore = 12000,
+                Stars = 5,
+                Percent = pct,
+                NotesHit = isFc ? 200 : 180,
+                TotalNotes = 200,
+                MaxCombo = isFc ? 200 : 95,
+                IsFc = isFc,
+                IsScoreValid = true,
+                StarPowerRevives = 1,
+            };
+            var st = OnlineRemoteStatsFactory.CreateStatsForSeat(seat);
+            if (st == null || st.GetType() != expectedType)
+            {
+                allModesValid = false;
+                break;
+            }
+            if (st is YARG.Core.Engine.Vocals.VocalsStats vs && Math.Abs(vs.Percent - pct) > 0.002f)
+            {
+                allModesValid = false;
+                break;
+            }
+            if (st is YARG.Core.Engine.Keys.KeysStats ks && ks.IsFullCombo != isFc)
+            {
+                allModesValid = false;
+                break;
+            }
+        }
+        var nonFcKeys = OnlineRemoteStatsFactory.CreateStatsForSeat(new FinalSeatScoreSummary
+        {
+            GameMode = GameMode.ProKeys,
+            Instrument = Instrument.ProKeys,
+            NotesHit = 150,
+            TotalNotes = 200,
+            MaxCombo = 80,
+            IsFc = false,
+        }) as YARG.Core.Engine.Keys.KeysStats;
+        var unsupportedStats = OnlineRemoteStatsFactory.CreateStatsForSeat(new FinalSeatScoreSummary { GameMode = GameMode.Menu });
+        Assert(allModesValid && nonFcKeys != null && !nonFcKeys.IsFullCombo && unsupportedStats == null,
+            "OnlineRemoteStatsFactory produces exact mode-matched BaseStats (Guitar/Drums/Vocals/Keys) with accurate Vocals % & Keys FC");
     }
 
     // ------------------------------------------------------------------------
@@ -185,10 +250,10 @@ internal static class Program
         int port = host.LocalPort;
         Assert(port > 0, $"Host bound ephemeral UDP port {port}");
 
-        // Build 1,000-song library for Host, 950 shared for Client 1, 900 shared + 1 alternate-chart Wonderwall for Client 2
-        var hostLib = new List<LibraryManifestEntry>(1000);
-        var c1Lib = new List<LibraryManifestEntry>(950);
-        var c2Lib = new List<LibraryManifestEntry>(901);
+        // Build 4,000-song library (112 chunks > 64-slot LiteNetLib window) for Host, 3,900 shared for Client 1, 3,800 shared + alt Wonderwall for Client 2
+        var hostLib = new List<LibraryManifestEntry>(4000);
+        var c1Lib = new List<LibraryManifestEntry>(3900);
+        var c2Lib = new List<LibraryManifestEntry>(3801);
 
         uint wonderwallTitleHash = LibraryIntersectionEngine.ComputeFnv1a32("Wonderwall|Oasis");
         var wonderwallExactHash = MakeHash("wonderwall-exact-v1");
@@ -203,14 +268,14 @@ internal static class Program
         c1Lib.Add(new LibraryManifestEntry(wonderwallExactHash, 0x01FF, wonderwallTitleHash, 0x11112222));
         c2Lib.Add(new LibraryManifestEntry(wonderwallAltHash, 0x01FF, wonderwallTitleHash, 0x99998888));
 
-        for (int i = 2; i < 1000; i++)
+        for (int i = 2; i < 4000; i++)
         {
             var h = MakeHash($"track-{i}");
             uint th = LibraryIntersectionEngine.ComputeFnv1a32($"Song {i}|Band {i}");
             var entry = new LibraryManifestEntry(h, 0x00FF, th);
             hostLib.Add(entry);
-            if (i < 950) c1Lib.Add(entry);
-            if (i < 900) c2Lib.Add(entry);
+            if (i < 3900) c1Lib.Add(entry);
+            if (i < 3800) c2Lib.Add(entry);
         }
 
         host.SetHostSeats(new List<NetSeatDescriptor>
@@ -250,6 +315,26 @@ internal static class Program
 
         Assert(PumpUntil(() => rejectedReason == NetDisconnectReason.RejectedPinOrVersion), "Wrong PIN rejected cleanly over real UDP");
         Assert(PumpUntil(() => client1.IsConnected && client2.IsConnected && host.ConnectedPeerCount == 3), "Host + 2 Clients connected over 127.0.0.1 UDP");
+
+        // Critical #4: Prove BulkReliable paces 4,000-song upload without head-of-line blocking ControlReliable!
+        bool bulkPacingActive = client1.PendingBulkChunksToSend > 0 || client2.PendingBulkChunksToSend > 0;
+        int controlWhileBulkCount = 0;
+        bool controlArrivedDuringBulk = false;
+        client1.OnNoticeReceived += (msg, _) =>
+        {
+            if (msg == "CONTROL_PROBE")
+            {
+                controlWhileBulkCount++;
+                if (client1.PendingBulkChunksToSend > 0)
+                {
+                    controlArrivedDuringBulk = true;
+                }
+            }
+        };
+        host.BroadcastNotice("CONTROL_PROBE", isWarning: false);
+        Assert(PumpUntil(() => controlWhileBulkCount == 1, 1000) && bulkPacingActive && controlArrivedDuringBulk,
+            $"ControlReliable arrived immediately while BulkReliable was mid-upload ({client1.PendingBulkChunksToSend} chunks remaining)");
+
         Assert(PumpUntil(() =>
             client1.HostBandSnapshot?.BandName == "Loopback Legends" &&
             client2.HostBandSnapshot?.TotalFans == 1250 &&
@@ -258,12 +343,14 @@ internal static class Program
 
         Assert(Math.Abs(client1.ClockSync.OffsetMs) < 50.0, $"Real loopback clock offset tight ({client1.ClockSync.OffsetMs:0.0} ms)");
 
-        // Verify 1,000-song chunked library intersection completed over UDP
+        // Verify 4,000-song chunked library intersection completed over BulkReliable UDP without drops
         Assert(PumpUntil(() =>
             host.LibraryIntersection.EvaluateHostSong(sharedHitHash).AllPeersHaveSong &&
+            client1.PendingBulkChunksToSend == 0 &&
+            client2.PendingBulkChunksToSend == 0 &&
             client1.EvaluateSongOwnership(sharedHitHash).HaveExactCount == 3 &&
-            client2.EvaluateSongOwnership(sharedHitHash).HaveExactCount == 3, 6000),
-            "1,000-song chunked library intersection synced [3/3] across Host + 2 UDP clients");
+            client2.EvaluateSongOwnership(sharedHitHash).HaveExactCount == 3, 8000),
+            "4,000-song paced BulkReliable library intersection synced [3/3] across Host + 2 UDP clients");
 
         var wwStatus = host.LibraryIntersection.EvaluateHostSong(wonderwallExactHash);
         Assert(wwStatus.HaveExactCount == 2 && wwStatus.AlternateChartCount == 1 && wwStatus.FormatShortBadge() == "[2/3 EXACT • 1 DIFF CHART]",
@@ -456,12 +543,24 @@ internal static class Program
         Assert(reviveBroadcastsOnC2 == 1 && (host.LiveSeatTelemetry[c2Seat].Flags & TelemetryFlags.IsFailed) == 0,
             "Remote Star Power activation triggered authoritative BandReviveBroadcast & cleared failed flag");
 
-        // Test Client Pause Cooldown (1st succeeds, immediate 2nd within 15s ignored)
+        // Test Client Pause Cooldown (1st succeeds, immediate 2nd within 15s ignored + cooldown notice) + Synchronized HostResumeSong!
+        int cooldownNoticeOnC1 = 0;
+        long resumeAtServerMsOnC1 = 0;
+        c1.OnNoticeReceived += (msg, warn) => { if (warn && msg.Contains("cooldown", StringComparison.OrdinalIgnoreCase)) cooldownNoticeOnC1++; };
+        c1.OnPauseStateReceived += p => { if (p.Action == PauseActionKind.ResumeCountdown) resumeAtServerMsOnC1 = p.ResumeAtServerMonoMs; };
+
         c1.RequestBandPause(35.0);
         StepSim(300);
         c1.RequestBandPause(35.5);
         StepSim(300);
-        Assert(pauseCountOnHost == 1, "Client pause cooldown enforced (1 pause accepted, rapid spam blocked)");
+        Assert(pauseCountOnHost == 1 && cooldownNoticeOnC1 == 1,
+            "Client pause cooldown enforced (1 pause accepted, rapid spam blocked with cooldown notice)");
+
+        long hostBeforeResumeMs = host.MonotonicTimeMs;
+        host.HostResumeSong(35.0);
+        StepSim(300);
+        Assert(resumeAtServerMsOnC1 >= hostBeforeResumeMs + 200,
+            $"HostResumeSong scheduled synchronized future ResumeAtServerMonoMs (+{resumeAtServerMsOnC1 - hostBeforeResumeMs} ms)");
 
         // Test Mid-Song Client #3 Abrupt Disconnect -> Remaining 3 peers finish song cleanly!
         c3Node.ForceSimulateDrop(NetDisconnectReason.Timeout);
@@ -492,6 +591,94 @@ internal static class Program
         StepSim(800);
         Assert(c1Outcome != null && c2Outcome != null && c1Outcome.BandScore == 477000 && c1Outcome.BandRevives == 1 && c1Outcome.UnisonPhrasesHit == 1,
             $"Authoritative SongOutcomePacket delivered after mid-song drop (BandScore={c1Outcome?.BandScore:N0}, Revives={c1Outcome?.BandRevives}, Unisons={c1Outcome?.UnisonPhrasesHit})");
+
+        // Critical #3 + Major #3/#4: Start Song #2 with NoFail=1, RowdyCrowd=true, VocalChartSelection=2
+        // Prove: (a) NoFail blocks bogus PlayerFailed / BandReviveBroadcast, (b) RowdyCrowd & VocalChartSelection sync to Guests,
+        // and (c) 4.0s Host completion deadline synthesizes stalled Client #2!
+        int song2HostOutcomeCount = 0;
+        int song2RevivesOnC2 = 0;
+        SongOutcomePacket? song2C1Outcome = null;
+        host.OnAllPeersSongCompleted += _ => song2HostOutcomeCount++;
+        c1.OnSongOutcomeReceived += o => song2C1Outcome = o;
+        c2.OnCriticalEventReceived += e => { if (e.Kind == BandCriticalEventKind.BandReviveBroadcast) song2RevivesOnC2++; };
+
+        host.SelectLobbySong(songHash, "Chaos Encore", "The Packets", 1.0f, 0, noFailMode: 1, isTourGigSong: false);
+        host.BeginLoadingSong(forceNoSafetyNet: false, rowdyCrowd: true, vocalChartSelection: 2);
+        StepSim(400);
+        Assert(c1.ActiveRunCommand != null && c1.ActiveRunCommand.RowdyCrowd && c1.ActiveRunCommand.VocalChartSelection == 2 && c1.ActiveRunCommand.NoFailMode == 1,
+            "Major #4: LoadSongCommand replicated RowdyCrowd=true, VocalChartSelection=2, and NoFailMode=1 to Guests");
+
+        host.SetHostLoadPhase(OnlinePeerLoadPhase.ReadyToStart, new List<SeatLoadStarInfo>
+        {
+            new() { SeatId = hostRgSeat, StarThresholds = baseThresh, StarPowerPresence = EngineManager.EngineContainer.ChartStarPowerPresence.HasStarPower },
+            new() { SeatId = hostVoxSeat, StarThresholds = baseThresh, StarPowerPresence = EngineManager.EngineContainer.ChartStarPowerPresence.HasStarPower },
+        });
+        c1.ReportLoadState(OnlinePeerLoadPhase.ReadyToStart, new List<SeatLoadStarInfo> { new() { SeatId = c1Seat, StarThresholds = baseThresh, StarPowerPresence = EngineManager.EngineContainer.ChartStarPowerPresence.HasStarPower } });
+        c2.ReportLoadState(OnlinePeerLoadPhase.ReadyToStart, new List<SeatLoadStarInfo> { new() { SeatId = c2Seat, StarThresholds = baseThresh, StarPowerPresence = EngineManager.EngineContainer.ChartStarPowerPresence.HasStarPower } });
+        StepSim(600);
+
+        // Major #3: Under NoFail=1, a bogus PlayerFailed + SP toggle must NOT trigger a fake BandReviveBroadcast!
+        c2.SendCriticalEvent(new BandCriticalEventPacket { Kind = BandCriticalEventKind.PlayerFailed, SeatId = c2Seat, SongInputTime = 15.0 });
+        c1.SendCriticalEvent(new BandCriticalEventPacket { Kind = BandCriticalEventKind.StarPowerToggle, SeatId = c1Seat, SongInputTime = 15.5, ParamInt = 1 });
+        StepSim(300);
+        Assert(song2RevivesOnC2 == 0, "Major #3: NoFail mode suppressed false PlayerFailed & bogus BandReviveBroadcast");
+
+        // Client #2 streams live telemetry (88,000 pts, 450/500 notes -> 90%, 4 stars), then stalls at song end!
+        c2.SendLocalTelemetry(new[]
+        {
+            new SeatTelemetrySnapshot
+            {
+                SeatId = c2Seat,
+                SongInputTimeMs = 120000,
+                PersonalScore = 88000,
+                PersonalBandBonusScore = 4000,
+                Combo = 140,
+                Multiplier = 4,
+                HappinessByte = 220,
+                NotesHit = 450,
+                NotesTotalSeen = 500,
+                Flags = TelemetryFlags.ScoreValid,
+            },
+        });
+        StepSim(250);
+
+        // Host and Client #1 submit completion; Client #2 stays connected and NEVER sends SongCompletionReport!
+        host.SubmitHostSongCompletion(new List<FinalSeatScoreSummary>
+        {
+            new() { SeatId = hostRgSeat, OwnerPeerId = 1, DisplayName = "HostGuy", GameMode = GameMode.ProGuitar, Instrument = Instrument.ProGuitar_22Fret, Difficulty = Difficulty.Expert, PersonalScore = 100000, Stars = 4, Percent = 0.95f, NotesHit = 475, TotalNotes = 500, MaxCombo = 200, IsFc = false, IsScoreValid = true },
+            new() { SeatId = hostVoxSeat, OwnerPeerId = 1, DisplayName = "HostGuy (Vox)", GameMode = GameMode.Vocals, Instrument = Instrument.Vocals, Difficulty = Difficulty.Expert, PersonalScore = 50000, Stars = 3, Percent = 0.92f, NotesHit = 37, TotalNotes = 40, MaxCombo = 25, IsFc = false, IsScoreValid = true },
+        });
+        c1.SendSongCompletionReport(new List<FinalSeatScoreSummary>
+        {
+            new() { SeatId = c1Seat, OwnerPeerId = c1.AssignedPeerId, DisplayName = "Alex", GameMode = GameMode.FiveFretGuitar, Instrument = Instrument.FiveFretGuitar, Difficulty = Difficulty.Expert, PersonalScore = 110000, Stars = 5, Percent = 0.99f, NotesHit = 594, TotalNotes = 600, MaxCombo = 320, IsFc = false, IsScoreValid = true },
+        });
+
+        // Must NOT finalize yet at 2.0s (still waiting within 4.0s window)
+        StepSim(2000);
+        Assert(song2HostOutcomeCount == 0 && song2C1Outcome == null,
+            "Host holds SongOutcome before 4.0s deadline while waiting for lagging peer");
+
+        // Advance past 4.0s deadline -> Host synthesizes Client #2 from live telemetry & broadcasts!
+        StepSim(2500);
+        var synthC2 = song2C1Outcome?.AllSeatResults.FirstOrDefault(s => s.SeatId == c2Seat);
+        Assert(song2HostOutcomeCount == 1 &&
+               song2C1Outcome != null &&
+               synthC2 != null &&
+               synthC2.PersonalScore == 88000 &&
+               synthC2.BandBonusScore == 4000 &&
+               synthC2.Stars == 4 &&
+               Math.Abs(synthC2.Percent - 0.90f) < 0.01f &&
+               song2C1Outcome.BandScore == (100000 + 50000 + 110000 + 88000 + 4000),
+            $"Host 4.0s completion deadline synthesized stalled peer from telemetry (BandScore={song2C1Outcome?.BandScore:N0}, C2={synthC2?.PersonalScore:N0}/{synthC2?.Stars}*)");
+
+        // Late SongCompletionReport arriving after deadline must NOT double-finalize!
+        c2.SendSongCompletionReport(new List<FinalSeatScoreSummary>
+        {
+            new() { SeatId = c2Seat, OwnerPeerId = c2.AssignedPeerId, DisplayName = "Sam", GameMode = GameMode.FourLaneDrums, Instrument = Instrument.ProDrums, Difficulty = Difficulty.Expert, PersonalScore = 90000, Stars = 4, Percent = 0.91f, NotesHit = 455, TotalNotes = 500, MaxCombo = 150, IsFc = false, IsScoreValid = true },
+        });
+        StepSim(400);
+        Assert(song2HostOutcomeCount == 1, "Late SongCompletionReport after deadline is ignored (zero double-settlement)");
+
         Assert(hub.MtuViolationCount == 0 && hub.DroppedPacketsCount > 0,
             $"Zero Tailscale 1280B MTU violations while surviving {hub.DroppedPacketsCount} simulated dropped packets");
     }
@@ -507,9 +694,9 @@ internal static class Program
         try
         {
             string achPath = Path.Combine(worktreeRoot, "Assets", "StreamingAssets", "achievements.json");
-            string tourPath = Path.Combine(worktreeRoot, "Assets", "StreamingAssets", "tours", "core_tour.json");
+            string toursDir = Path.Combine(worktreeRoot, "Assets", "StreamingAssets", "tours");
             var achEngine = AchievementEngine.LoadFromFileOrDefault(achPath);
-            var tourCatalog = TourCatalog.LoadFromFileOrDefault(tourPath);
+            var tourCatalog = TourCatalog.LoadFromDirectoriesOrDefault(toursDir, null, null);
             var wagerGig = tourCatalog.Gigs.First(g => g.Id == "wager_underground"); // $1,000 buy-in -> $2,500 bonus, 800 fans, 1 token
 
             using var hostDb = new AccountDatabase(Path.Combine(tempDir, "host.db"));

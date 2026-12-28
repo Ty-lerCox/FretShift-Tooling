@@ -2,7 +2,11 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 
-string pluginsDir = @"C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom-Staging\YARG_Data\Plugins\x86_64";
+string pluginsDir = args.Length > 0 && !string.IsNullOrWhiteSpace(args[0])
+    ? args[0]
+    : (Directory.Exists(@"C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom-Staging\YARG_Data\Plugins\x86_64")
+        ? @"C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom-Staging\YARG_Data\Plugins\x86_64"
+        : @"C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom\YARG_Data\Plugins\x86_64");
 string bassPath = Path.Combine(pluginsDir, "bass.dll");
 string yargAudioPath = Path.Combine(pluginsDir, "yarg_audio.dll");
 

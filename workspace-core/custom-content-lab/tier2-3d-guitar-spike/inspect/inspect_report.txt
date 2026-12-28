@@ -1,0 +1,22 @@
+=== DefaultGuitar.prefab Inspection ===
+Role=Guitar, MountKind=HandheldTorso, RefTorso=0.35, RefPalm=0.085
+MountPoint='MountPoint' localPos=(-0.003, -0.008, -0.016) worldPos=(-0.002, -0.008, -0.016)
+Fret1='Fret1' localPos=(-0.110, -0.073, -0.479) worldPos=(-0.068, -0.073, -0.487)
+Fret20='Fret20' localPos=(-0.070, -0.060, -0.185) worldPos=(-0.054, -0.060, -0.190)
+StrumTarget='StrumTarget' localPos=(0.039, 0.067, 0.033) worldPos=(0.036, 0.067, 0.036) (amp=0.055)
+LeftElbowHint='LeftElbowHint' localPos=(0.011, -0.231, -0.459) worldPos=(0.051, -0.231, -0.456)
+RightElbowHint='RightElbowHint' localPos=(0.273, -0.073, 0.173) worldPos=(0.257, -0.073, 0.196)
+|MountPoint - Fret1| = 0.480 m (YARG reference range: 0.470 - 0.701 m)
+World Bounds: center=(0.01, 0.00, -0.23), size=(0.31, 0.04, 0.92), min=(-0.15, -0.02, -0.69), max=(0.16, 0.02, 0.23)
+MeshRenderers: 2
+  Renderer '' | mesh='Electric Guitar' | verts=5795 | submeshes=8 | uvs=5795
+    Submesh 0: mat='Wood light.002' shader='Universal Render Pipeline/Lit' color=E7E7E7FF tris=196 uv=[(0.00,0.00)..(1.00,0.91)] worldPos=[(-0.13,0.00,-0.69)..(-0.03,0.01,-0.51)] palette=#00D3FF
+    Submesh 1: mat='Red.002' shader='Universal Render Pipeline/Lit' color=CA2929FF tris=1361 uv=[(0.00,0.00)..(0.98,0.70)] worldPos=[(-0.15,-0.02,-0.52)..(0.16,0.02,0.22)] palette=#FACC15
+    Submesh 2: mat='Wood Dark.002' shader='Universal Render Pipeline/Lit' color=E7E7E7FF tris=32 uv=[(0.18,0.51)..(0.98,0.69)] worldPos=[(-0.08,0.01,-0.52)..(0.01,0.02,-0.08)] palette=#22C55E
+    Submesh 3: mat='White.002' shader='Universal Render Pipeline/Lit' color=FFFFFFFF tris=1069 uv=[(0.00,0.00)..(0.00,0.00)] worldPos=[(-0.13,0.01,-0.13)..(0.07,0.02,0.14)] palette=#F97316
+    Submesh 4: mat='Silver.002' shader='Universal Render Pipeline/Lit' color=999999FF tris=4802 uv=[(0.00,0.00)..(0.00,0.00)] worldPos=[(-0.13,0.00,-0.69)..(0.08,0.02,0.23)] palette=#EF4444
+    Submesh 5: mat='Black.002' shader='Universal Render Pipeline/Lit' color=2C2C2CFF tris=1200 uv=[(0.00,0.00)..(0.00,0.00)] worldPos=[(-0.12,0.00,-0.68)..(-0.03,0.02,0.14)] palette=#A855F7
+    Submesh 6: mat='White_Glossy.002' shader='Universal Render Pipeline/Lit' color=F6F6F6FF tris=435 uv=[(0.00,0.00)..(0.00,0.00)] worldPos=[(-0.12,0.01,0.05)..(-0.04,0.02,0.12)] palette=#F8FAFC
+    Submesh 7: mat='Silver 2.002' shader='Universal Render Pipeline/Lit' color=BDBDBDFF tris=424 uv=[(0.00,0.00)..(0.00,0.00)] worldPos=[(-0.04,0.01,-0.07)..(0.03,0.01,0.05)] palette=#3B82F6
+  Renderer 'Strings' | mesh='Strings' | verts=3445 | submeshes=1 | uvs=3445
+    Submesh 0: mat='White.002' shader='Universal Render Pipeline/Lit' color=FFFFFFFF tris=6000 uv=[(0.00,0.00)..(1.00,1.00)] worldPos=[(-0.09,0.01,-0.67)..(0.03,0.02,0.10)] palette=#00D3FF

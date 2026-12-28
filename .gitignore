@@ -60,6 +60,44 @@ firebase-adminsdk*.json
 *.gpx
 *.ptb
 
+# Compiled YARG 3D AssetBundles, Rasters, 3D Mesh Binaries & Release Zips (NEVER COMMIT)
+*.yarginst
+*.yargchar
+*.yarground
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ico
+*.tga
+*.tif
+*.tiff
+*.exr
+*.hdr
+*.fbx
+*.obj
+*.mtl
+*.glb
+*.gltf
+*.blend
+*.zip
+*.7z
+*.tar
+*.gz
+*.nupkg
+
+# Unity Generated Caches & Serialized Binary/YAML Noise
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]serSettings/
+*.asset
+*.mat
+*.prefab
+*.meta
+*.unity
+*.log
+
 # Large Binaries, Native Libraries & ML Checkpoints
 *.exe
 *.dll

@@ -1,0 +1,182 @@
+diff --git a/Assets/Script/Audio/Bass/BassMicChannelProbe.cs b/Assets/Script/Audio/Bass/BassMicChannelProbe.cs
+index 40a7e52..67b077b 100644
+--- a/Assets/Script/Audio/Bass/BassMicChannelProbe.cs
++++ b/Assets/Script/Audio/Bass/BassMicChannelProbe.cs
+@@ -27,6 +27,7 @@ namespace YARG.Audio.BASS
+         private readonly ManualResetEventSlim _frameReceived = new(false);
+         private readonly int                  _reportedChannelCount;
+         private          short[]              _latestFrame = Array.Empty<short>();
++        private          bool                 _receivedAnyFrame;
+ 
+         private BassMicChannelProbe(int reportedChannelCount)
+         {
+@@ -73,6 +74,12 @@ namespace YARG.Audio.BASS
+ 
+                     if (detectedChannelCount == 0)
+                     {
++                        // Stream opened and delivered purely digital-zero frames (muted or virtual input).
++                        // Retrying additional sample rates or channel counts will time out identically.
++                        if (probe._receivedAnyFrame)
++                        {
++                            break;
++                        }
+                         continue;
+                     }
+ 
+@@ -149,6 +156,7 @@ namespace YARG.Audio.BASS
+             {
+                 var samples = new Span<short>((short*) buffer, length / sizeof(short));
+                 _latestFrame = samples.ToArray();
++                _receivedAnyFrame = true;
+                 _frameReceived.Set();
+             }
+ 
+diff --git a/Assets/Script/Menu/Overshell/MicMetering.cs b/Assets/Script/Menu/Overshell/MicMetering.cs
+index cffa2d3..9200f9f 100644
+--- a/Assets/Script/Menu/Overshell/MicMetering.cs
++++ b/Assets/Script/Menu/Overshell/MicMetering.cs
+@@ -1,6 +1,7 @@
+ using System;
+ using System.Collections.Generic;
+ using System.Linq;
++using Cysharp.Threading.Tasks;
+ using UnityEngine;
+ using YARG.Audio.BASS;
+ using YARG.Core.Audio;
+@@ -29,6 +30,8 @@ namespace YARG.Menu.Overshell
+         private readonly Band _band;
+         private readonly Game _game;
+         private readonly List<MicLevel> _levels = new();
++        private readonly HashSet<MicId> _openingFreeInputs = new();
++        private int _listeningGeneration;
+         private bool _ambientMetering;
+ 
+         public MicMetering(Band band, Game game)
+@@ -245,6 +248,8 @@ namespace YARG.Menu.Overshell
+ 
+         private void CloseAllLevels()
+         {
++            _listeningGeneration++;
++            _openingFreeInputs.Clear();
+             foreach (var level in _levels.ToList())
+             {
+                 Close(level);
+@@ -279,15 +284,73 @@ namespace YARG.Menu.Overshell
+ 
+         private void OpenMissingFreeLevels(IReadOnlyList<InputDeviceInfo> freeInputs)
+         {
++            int generation = _listeningGeneration;
+             foreach (var info in freeInputs)
+             {
++                // Skip Bluetooth Hands-Free Profile (HFP/SCO) endpoints during background tap
++                // metering because opening them can stall Windows audio capture for ~5 seconds.
++                if (IsBluetoothHandsFreeDevice(info.DisplayName))
++                {
++                    continue;
++                }
++
+                 bool alreadyMetered = _levels.Any(level =>
+                     level.IsFree && level.Device.MatchesInputDevice(info));
+-                if (!alreadyMetered && _game.OpenFreeMic(info) is BassMicDevice device)
++                if (alreadyMetered || !_openingFreeInputs.Add(info.Id))
+                 {
+-                    Open(new MicLevel(info, device));
++                    continue;
+                 }
++
++                OpenFreeMicAsync(info, generation).Forget();
++            }
++        }
++
++        private static bool IsBluetoothHandsFreeDevice(string displayName)
++        {
++            if (string.IsNullOrWhiteSpace(displayName))
++            {
++                return false;
+             }
++
++            return displayName.IndexOf("Headset (", StringComparison.OrdinalIgnoreCase) >= 0
++                || displayName.IndexOf("Hands-Free", StringComparison.OrdinalIgnoreCase) >= 0
++                || displayName.IndexOf("Hands Free", StringComparison.OrdinalIgnoreCase) >= 0;
++        }
++
++        private async UniTaskVoid OpenFreeMicAsync(InputDeviceInfo info, int generation)
++        {
++            MicDevice created = null;
++            try
++            {
++                created = await GlobalAudioHandler.CreateInputDeviceAsync(info);
++            }
++            catch
++            {
++                created = null;
++            }
++
++            await UniTask.SwitchToMainThread();
++            _openingFreeInputs.Remove(info.Id);
++
++            if (created == null)
++            {
++                return;
++            }
++
++            var current = BuildInstructions();
++            bool stillWanted = generation == _listeningGeneration
++                && current.Mode == MicMode.Listening
++                && current.WantedFree.Any(f => f.Id == info.Id)
++                && !_levels.Any(level => level.IsFree && level.Device.MatchesInputDevice(info));
++
++            if (!stillWanted || created is not BassMicDevice bassDevice)
++            {
++                created.Dispose();
++                return;
++            }
++
++            Open(new MicLevel(info, bassDevice));
++            bassDevice.SetMonitoringLevel(0f);
+         }
+ 
+         private bool IsMeteringStale(MicMeteringInstructions instructions)
+diff --git a/Assets/Script/Settings/SettingsManager.Settings.cs b/Assets/Script/Settings/SettingsManager.Settings.cs
+index ac56a25..4b24b03 100644
+--- a/Assets/Script/Settings/SettingsManager.Settings.cs
++++ b/Assets/Script/Settings/SettingsManager.Settings.cs
+@@ -1285,6 +1285,9 @@ namespace YARG.Settings
+                 }
+             }
+ 
++            private static bool _effectsModeInitialized;
++            private static EffectsMode _lastAppliedEffectsMode;
++
+             private static async UniTaskVoid EffectsModeCallback(EffectsMode mode)
+             {
+                 if (!IsInitialized)
+@@ -1292,6 +1295,19 @@ namespace YARG.Settings
+                     return;
+                 }
+ 
++                // Skip redundant startup audio reinitialization fired by SettingsManager.LoadSettings() ForceInvokeCallback
++                if (!_effectsModeInitialized)
++                {
++                    _effectsModeInitialized = true;
++                    _lastAppliedEffectsMode = mode;
++                    return;
++                }
++
++                if (mode == _lastAppliedEffectsMode)
++                {
++                    return;
++                }
++
+                 // This toggle will reinitialize audio which blocks the ui briefly, so flip the toggle first then execute
+                 await UniTask.WaitForEndOfFrame();
+                 await UniTask.NextFrame();
+@@ -1302,6 +1318,8 @@ namespace YARG.Settings
+                     return;
+                 }
+ 
++                _lastAppliedEffectsMode = mode;
++
+                 BindingsContainer.ReleaseMicrophones();
+                 try
+                 {

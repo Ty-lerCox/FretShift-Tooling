@@ -502,24 +502,50 @@ internal static class Program
             Assert(personalStats.PersonalArenaXp > 0 && personalStats.PersonalSessionProXp > 0,
                 $"Personal split XP computed (Arena={personalStats.PersonalArenaXp}, SessionPro={personalStats.PersonalSessionProXp})");
 
-            // 9. Milestone 4 & Classic RB/GH Tour Catalog: 5 Campaigns, RequiredSong Normalization, Stock Song Exclusion
-            string tourPath = @"C:\Dev\YARG-RealGuitar\Assets\StreamingAssets\tours\core_tour.json";
+            // 9. Milestone 4 & Modular Multi-Tour Catalog: 14 Curated Tours, RequiredSong Normalization, Stock Song Exclusion
+            string toursDir = @"C:\Dev\YARG-RealGuitar\Assets\StreamingAssets\tours";
             string shopPath = @"C:\Dev\YARG-RealGuitar\Assets\StreamingAssets\shop_catalog.json";
-            string rbGhTracksPath = @"C:\Users\tycox\.gemini\antigravity\brain\59782285-cc48-4788-9593-e4c39dc2571e\scratch\rb_gh_tracks.json";
-            Assert(File.Exists(tourPath) && File.Exists(shopPath), "core_tour.json and shop_catalog.json exist");
+            string rbGhTracksPath = @"C:\Dev\YARG-Workspace\data\rb_gh_tracks.json";
+            Assert(Directory.Exists(toursDir) && File.Exists(shopPath), "StreamingAssets/tours/ and shop_catalog.json exist");
 
-            var tourCatalog = TourCatalog.LoadFromFileOrDefault(tourPath);
-            Assert(tourCatalog.Gigs.Count == 33, $"Loaded 33 Classic Tour Gigs (got {tourCatalog.Gigs.Count})");
-            Assert(tourCatalog.Gigs.Select(g => g.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 33,
-                "All 33 Tour Gig IDs are unique");
+            var tourCatalog = TourCatalog.LoadFromDirectoriesOrDefault(toursDir);
+            Assert(tourCatalog.Tours.Count == 14, $"Loaded 14 Modular Curated Tours (got {tourCatalog.Tours.Count})");
+            Assert(tourCatalog.Gigs.Count == 81, $"Loaded 81 Curated Tour Gigs (got {tourCatalog.Gigs.Count})");
+            Assert(tourCatalog.Gigs.Select(g => g.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == tourCatalog.Gigs.Count,
+                "All Curated Tour Gig IDs are unique");
             Assert(tourCatalog.GetWagerGigs().Count == 3, "3 Promoter Wager Gigs loaded");
 
+            // Legacy core_tour.json path fallback & legacy JSON payload backward compatibility check
+            var legacyPathFallback = TourCatalog.LoadFromFileOrDefault(Path.Combine(toursDir, "core_tour.json"));
+            Assert(legacyPathFallback.Tours.Count == 14, "Legacy core_tour.json path auto-falls back to modular tours/");
+            string legacyTemp = Path.Combine(Path.GetTempPath(), $"legacy_tour_{Guid.NewGuid():N}.json");
+            File.WriteAllText(legacyTemp, "{\"Version\":2,\"Gigs\":[{\"Id\":\"leg_1\",\"CampaignId\":\"leg_c\",\"CampaignName\":\"Legacy Test\",\"RequiredEra\":1,\"Name\":\"Legacy Gig\",\"Slots\":[{\"Kind\":\"PlayerChoice\",\"Label\":\"Pick\"}]}]}");
+            try
+            {
+                var legCat = TourCatalog.LoadFromFileOrDefault(legacyTemp);
+                Assert(legCat.Tours.Count == 1 && legCat.Gigs.Count == 1 && legCat.GetTour("leg_c") != null,
+                    "Legacy single-file Version 2 JSON format remains 100% backward compatible");
+            }
+            finally { if (File.Exists(legacyTemp)) File.Delete(legacyTemp); }
+
             var campaigns = tourCatalog.GetCampaigns(includeWagers: false);
-            Assert(campaigns.Count == 4, $"Loaded 4 classic game campaigns (RB1/RB2/RB3/GH3, got {campaigns.Count})");
+            Assert(campaigns.Count == 13, $"Loaded 13 non-wager curated tours (got {campaigns.Count})");
             Assert(tourCatalog.GetGigsForCampaign("rb1_world_tour").Count == 8, "RB1 World Tour has 8 gigs");
             Assert(tourCatalog.GetGigsForCampaign("rb2_tour").Count == 7, "RB2 Tour Challenge has 7 gigs");
             Assert(tourCatalog.GetGigsForCampaign("rb3_tour").Count == 7, "RB3 Road Challenges has 7 gigs");
+            Assert(tourCatalog.GetGigsForCampaign("gh2_encore_run").Count == 6, "GH2 Encore Run has 6 gigs");
             Assert(tourCatalog.GetGigsForCampaign("gh3_career").Count == 8, "GH3 Legends of Rock has 8 tiers");
+            foreach (var expectedNew in new[]
+            {
+                "rb4_rivaltour", "rb_dlc_essentials", "gh1_garage_origins",
+                "acoustic_real_guitar_showcase", "90s_grunge_alt_circuit",
+                "classic_rock_world_tour", "metal_shred_gauntlet", "indie_pop_spotlight"
+            })
+            {
+                var nt = tourCatalog.GetTour(expectedNew);
+                Assert(nt != null && nt.Gigs.Count >= 5 && !string.IsNullOrWhiteSpace(nt.UnlockShopTag),
+                    $"Curated tour '{expectedNew}' loaded with {nt?.Gigs.Count ?? 0} gigs and shop tag '{nt?.UnlockShopTag}'");
+            }
 
             // YARG stock song detection tests
             Assert(TourSlotMatcher.IsYargStockSong("yarg"), "yarg detected as stock song");
@@ -528,11 +554,60 @@ internal static class Program
             Assert(!TourSlotMatcher.IsYargStockSong("rb1") && !TourSlotMatcher.IsYargStockSong("gh3") && !TourSlotMatcher.IsYargStockSong(""),
                 "RB1/GH3/empty are NOT stock songs");
 
+            string saRoot = @"C:\Dev\YARG-RealGuitar\Assets\StreamingAssets";
             var shopCatalog = ShopCatalog.LoadFromFileOrDefault(shopPath);
-            Assert(shopCatalog.Items.Count == 20, $"Loaded 20 Gear Shop items (got {shopCatalog.Items.Count})");
-            Assert(shopCatalog.Items.Select(i => i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 20,
-                "All 20 Shop Item IDs are unique");
-            Assert(shopCatalog.GetAllShopBadges().Count == 6, $"Shop defines 6 equipable badges (got {shopCatalog.GetAllShopBadges().Count})");
+            Assert(shopCatalog.Items.Count == 42, $"Loaded 42 Gear Shop items (24 Core + 6 Stage 1 + 12 Pack #1, got {shopCatalog.Items.Count})");
+            Assert(shopCatalog.Items.Select(i => i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 42,
+                "All 42 Shop Item IDs are unique");
+            Assert(shopCatalog.GetAllShopBadges().Count == 13, $"Shop defines 13 equipable badges (got {shopCatalog.GetAllShopBadges().Count})");
+
+            // Verify Tour-Exclusive Gear Pack #1 (4 new 3D guitars, 4 highways, 4 enamel pins, 5 studio heroes) on disk!
+            foreach (var packId in new[]
+            {
+                "shop_guitar_classic_sunburst_tribute", "shop_hw_tour_classic_rock", "shop_badge_tour_classic_rock",
+                "shop_guitar_seattle_grunge_worn", "shop_hw_tour_seattle_grunge", "shop_badge_tour_seattle_grunge",
+                "shop_guitar_neon_pop_synth", "shop_hw_tour_neon_pop", "shop_badge_tour_neon_pop",
+                "shop_guitar_gold_prestige_headliner", "shop_hw_tour_stadium_legends", "shop_badge_tour_stadium_legends",
+            })
+            {
+                var pItem = shopCatalog.GetItem(packId);
+                Assert(pItem != null && pItem.UnlockScope != ShopUnlockScope.Core, $"Pack #1 item '{packId}' loaded with tour-gated scope");
+                string? preview = pItem?.GetEffectivePreviewImage();
+                Assert(!string.IsNullOrWhiteSpace(preview) && File.Exists(Path.Combine(saRoot, preview!)),
+                    $"Pack #1 item '{packId}' preview PNG exists at {preview}");
+                if (pItem?.Category == "Guitar")
+                {
+                    string? pkg = pItem.GetEffectiveInstrumentPackage();
+                    Assert(!string.IsNullOrWhiteSpace(pkg) && File.Exists(Path.Combine(saRoot, pkg!)),
+                        $"Pack #1 3D guitar '{packId}' .yarginst exists at {pkg}");
+                }
+            }
+            var classicTour = tourCatalog.GetTour("classic_rock_world_tour")!;
+            var classicRewards = shopCatalog.GetItemsForTour(classicTour);
+            Assert(classicRewards.Count >= 3 && classicRewards.Any(i => i.Id == "shop_guitar_classic_sunburst_tribute"),
+                $"ShopCatalog.GetItemsForTour(classic_rock) returns {classicRewards.Count} tour rewards including 3D Sunburst guitar");
+
+            // Verify Tier 1 + Tier 2 custom shop art & 3D .yarginst items exist on disk and deserialize cleanly
+            var cyanHw = shopCatalog.GetItem("shop_hw_stage_noir_cyan");
+            var mapleHw = shopCatalog.GetItem("shop_hw_custom_shop_maple_gold");
+            var enamelPin = shopCatalog.GetItem("shop_badge_session_virtuoso");
+            var obsidianGuitar = shopCatalog.GetItem("shop_guitar_obsidian_pulse");
+            Assert(cyanHw != null && cyanHw.Price == 1 && !string.IsNullOrWhiteSpace(cyanHw.Highway?.BackgroundTexture) &&
+                File.Exists(Path.Combine(saRoot, cyanHw.Highway!.BackgroundTexture!)),
+                "Stage Noir Anodized Cyan highway ($1) and StreamingAssets PNG verified");
+            Assert(mapleHw != null && mapleHw.Price == 1 && !string.IsNullOrWhiteSpace(mapleHw.Highway?.BackgroundTexture) &&
+                File.Exists(Path.Combine(saRoot, mapleHw.Highway!.BackgroundTexture!)),
+                "Custom Shop Smoked Maple & Gold highway ($1) and StreamingAssets PNG verified");
+            Assert(enamelPin != null && enamelPin.Price == 1 && !string.IsNullOrWhiteSpace(enamelPin.BadgeIcon) &&
+                File.Exists(Path.Combine(saRoot, enamelPin.BadgeIcon!)) &&
+                shopCatalog.GetShopBadgeInfo("shop_badge_session_virtuoso")?.IconPath == enamelPin.BadgeIcon,
+                "Session Virtuoso Enamel Pin ($1) and badge icon verified");
+            Assert(obsidianGuitar != null && obsidianGuitar.Price == 1 && obsidianGuitar.Category == "Guitar" &&
+                !string.IsNullOrWhiteSpace(obsidianGuitar.InstrumentPackage) &&
+                File.Exists(Path.Combine(saRoot, obsidianGuitar.InstrumentPackage!)) &&
+                !string.IsNullOrWhiteSpace(obsidianGuitar.PreviewImage) &&
+                File.Exists(Path.Combine(saRoot, obsidianGuitar.PreviewImage!)),
+                "Obsidian Pulse Custom 3D guitar ($1), showroom PNG, and .yarginst package verified");
 
             // Real installed RB1/RB2/RB3/GH2/GH3 library matching test against rb_gh_tracks.json!
             Assert(File.Exists(rbGhTracksPath), "rb_gh_tracks.json exists for full library resolution verification");
@@ -747,9 +822,243 @@ internal static class Program
                 "Shop-purchased badge equipped cleanly via SetEquippedBadge");
             Assert(!TourProgressionService.PurchaseShopItem(db, engine, shopAccount.Id, bandEra: 1, era1Badge, out _, out _),
                 "Duplicate Gear Shop purchase rejected");
+            Assert(TourProgressionService.PurchaseShopItem(db, engine, shopAccount.Id, bandEra: 1, obsidianGuitar!, out _, out _),
+                "Purchased 3D Stage Guitar 'Obsidian Pulse Custom' for $1");
+            Assert(db.OwnsUnlock(shopAccount.Id, "Guitar", "shop_guitar_obsidian_pulse"),
+                "3D Stage Guitar unlock persisted in accounts.db");
             Assert(era4Prestige.GetDeterministicPresetGuid() == era4Prestige.GetDeterministicPresetGuid() &&
                    era4Prestige.GetDeterministicPresetGuid() != Guid.Empty,
                 "Shop items generate deterministic preset GUIDs");
+
+            // 12. Stage 1: DynamicTourGenerator + TourCatalogIndex (2,000+ synthetic tours, < 5ms search!)
+            var syntheticLib = new List<TourSongCandidate>(6600);
+            // Add Taylor Swift with 5 songs in scrambled difficulty order to verify ascending sort
+            syntheticLib.Add(new TourSongCandidate { SongHash = "ts_5", Name = "Cruel Summer", Artist = "Taylor Swift", Genre = "Pop", Year = 2019, Source = "customs", BandDifficulty = 5 });
+            syntheticLib.Add(new TourSongCandidate { SongHash = "ts_1", Name = "Love Story", Artist = "Taylor Swift", Genre = "Pop", Year = 2008, Source = "customs", BandDifficulty = 1 });
+            syntheticLib.Add(new TourSongCandidate { SongHash = "ts_3", Name = "Blank Space", Artist = "Taylor Swift", Genre = "Pop", Year = 2014, Source = "customs", BandDifficulty = 2 });
+            syntheticLib.Add(new TourSongCandidate { SongHash = "ts_4", Name = "Anti-Hero", Artist = "Taylor Swift", Genre = "Pop", Year = 2022, Source = "customs", BandDifficulty = 4 });
+            syntheticLib.Add(new TourSongCandidate { SongHash = "ts_2", Name = "You Belong With Me", Artist = "Taylor Swift", Genre = "Pop", Year = 2008, Source = "customs", BandDifficulty = 1 });
+            // Add a 2-song artist (must NOT produce an Artist Cover Band tour)
+            syntheticLib.Add(new TourSongCandidate { SongHash = "two_1", Name = "One Hit", Artist = "Two Song Duo", Genre = "Indie", Year = 2021, Source = "rbdlc", BandDifficulty = 2 });
+            syntheticLib.Add(new TourSongCandidate { SongHash = "two_2", Name = "Second Song", Artist = "Two Song Duo", Genre = "Indie", Year = 2022, Source = "rbdlc", BandDifficulty = 3 });
+
+            string[] synthGenres = { "Classic Rock", "Grunge", "Heavy Metal", "Indie", "Pop", "Punk" };
+            int[] synthYears = { 1975, 1984, 1994, 2005, 2015, 2023 };
+            string[] synthSources = { "rbdlc", "rb4dlc", "ghwt", "ghm", "customs" };
+            for (int a = 0; a < 2050; a++)
+            {
+                string artistName = $"Synth Band {a:D4}";
+                string g = synthGenres[a % synthGenres.Length];
+                int yr = synthYears[a % synthYears.Length];
+                string src = synthSources[a % synthSources.Length];
+                for (int s = 0; s < 3; s++)
+                {
+                    syntheticLib.Add(new TourSongCandidate
+                    {
+                        SongHash = $"syn_{a}_{s}",
+                        Name = $"Track {s + 1} by {artistName}",
+                        Artist = artistName,
+                        Genre = g,
+                        Year = yr,
+                        Source = src,
+                        BandDifficulty = (s * 2) % 7,
+                    });
+                }
+            }
+
+            var tourIndex = new TourCatalogIndex();
+            tourIndex.Rebuild(tourCatalog.Tours, syntheticLib);
+            Assert(tourIndex.TotalTourCount >= 2070, $"TourCatalogIndex built >= 2,070 tours (got {tourIndex.TotalTourCount})");
+            Assert(tourIndex.GetTour("artist_two_song_duo") == null, "Artists with < 3 songs do NOT spawn cover-band tours");
+
+            var tsTour = tourIndex.GetTour("artist_taylor_swift");
+            Assert(tsTour != null && tsTour.IsDynamic && tsTour.Category == TourCategory.Artist && tsTour.Name == "Taylor Swift Tribute Tour",
+                $"Taylor Swift Tribute Tour synthesized cleanly (gigs={tsTour?.GigCount ?? 0})");
+            // Verify ascending difficulty order of required tracks
+            var tsSlotTitles = tsTour!.Gigs.SelectMany(g => g.Slots).Select(s => s.RequiredTitle).ToList();
+            Assert(tsSlotTitles.Count == 5 && tsSlotTitles[0] == "Love Story" && tsSlotTitles[4] == "Cruel Summer",
+                $"Taylor Swift tracks sorted ascending by difficulty ({string.Join(" -> ", tsSlotTitles)})");
+
+            Assert(tourIndex.GetTour("genre_classic_rock") != null && tourIndex.GetTour("genre_grunge") != null,
+                "Genre dynamic tours generated for genres with >= 6 songs");
+            Assert(tourIndex.GetTour("decade_1970s") != null && tourIndex.GetTour("decade_1990s") != null && tourIndex.GetTour("decade_2020s") != null,
+                "Decade dynamic tours generated for decades 1970s..2020s");
+            Assert(tourIndex.GetTour("source_rbdlc") != null && tourIndex.GetTour("source_ghwt") != null,
+                "Source/DLC pack dynamic tours generated for installed packs");
+
+            // Search speed benchmark across 2,070+ tours (warm up JIT once, then time)
+            _ = tourIndex.Search("taylor swift");
+            var swSearch = System.Diagnostics.Stopwatch.StartNew();
+            var tsHits = tourIndex.Search("taylor swift");
+            swSearch.Stop();
+            Assert(tsHits.Count >= 1 && tsHits[0].Id == "artist_taylor_swift",
+                "Searching 'taylor swift' returns Taylor Swift Tribute Tour #1");
+            Assert(swSearch.Elapsed.TotalMilliseconds < 25.0,
+                $"Search across {tourIndex.TotalTourCount} tours finished fast ({swSearch.Elapsed.TotalMilliseconds:0.00} ms)");
+            var artistOnly = tourIndex.Search("synth band 1024", TourCategory.Artist);
+            Assert(artistOnly.Count == 1 && artistOnly[0].Id == "artist_synth_band_1024",
+                "Category-filtered search isolates exact artist tour");
+
+            // 13. Stage 1: Strictly Additive SQLite Migration from Pre-Stage-1 Bands Schema
+            string legacyBandsDbPath = Path.Combine(Path.GetTempPath(), $"yarg_legacy_bands_{Guid.NewGuid():N}.db");
+            try
+            {
+                using (var rawConn = new SQLite.SQLiteConnection(legacyBandsDbPath))
+                {
+                    rawConn.Execute(@"CREATE TABLE Bands (
+                        Id varchar(36) PRIMARY KEY,
+                        BandName varchar,
+                        CurrentEra integer,
+                        TransportTier integer,
+                        TotalFans bigint,
+                        ArenaXp bigint,
+                        SessionProXp bigint,
+                        TotalSongsPlayed integer,
+                        TotalGigsCompleted integer,
+                        CreatedAt bigint,
+                        LastPlayedAt bigint
+                    )");
+                    var legBandId = Guid.NewGuid();
+                    rawConn.Execute(
+                        "INSERT INTO Bands (Id, BandName, CurrentEra, TransportTier, TotalFans, ArenaXp, SessionProXp, TotalSongsPlayed, TotalGigsCompleted, CreatedAt, LastPlayedAt) VALUES (?, ?, 2, 1, 750, 400, 200, 12, 3, 0, 0)",
+                        legBandId.ToString("D"), "Legacy Preserved Band");
+                }
+
+                using var migratedDb = new AccountDatabase(legacyBandsDbPath);
+                var migratedBands = migratedDb.GetAllBands();
+                Assert(migratedBands.Count == 1 && migratedBands[0].BandName == "Legacy Preserved Band" && migratedBands[0].TotalFans == 750,
+                    "Additive SQLite migration preserved 100% of existing Band rows");
+                Assert(migratedBands[0].ActiveTourId == string.Empty &&
+                       migratedBands[0].ActiveTourName == string.Empty &&
+                       migratedBands[0].ActiveTourSnapshotJson == string.Empty,
+                    "Additive ActiveTourId/Name/SnapshotJson columns backfilled to empty string (not NULL)");
+                Assert(migratedDb.GetBandCompletedTours(migratedBands[0].Id).Count == 0,
+                    "Additive BandCompletedTours table created cleanly");
+            }
+            finally
+            {
+                if (File.Exists(legacyBandsDbPath))
+                {
+                    try { File.Delete(legacyBandsDbPath); } catch { }
+                }
+            }
+
+            // 14. Stage 1: Active Tour Commitment, Persistence Across Restart, Auto-Completion, and Deliberate Abandon
+            var commitBand = db.CreateBand("Commitment Crew");
+            var commitAcc = db.CreateAccount("Tour Captain");
+            // Create a 2-gig dynamic Artist Cover Band tour to test full lifecycle
+            var twoGigTour = new TourDefinition
+            {
+                Id = "artist_test_duo",
+                Name = "Test Duo Tribute Tour",
+                Category = TourCategory.Artist,
+                IsDynamic = true,
+                CompletionBonusCash = 1000,
+                CompletionBonusFans = 600,
+                CompletionForgeTokens = 1,
+                UnlockShopTag = "artist_cover",
+                Gigs = new List<TourGigDefinition>
+                {
+                    new() { Id = "artist_test_duo_g1", Name = "Opening Set", RequiredEra = 1, BonusCash = 200, BonusFans = 100, Slots = new() { new GigSlotRule { Kind = GigSlotKind.PlayerChoice } } },
+                    new() { Id = "artist_test_duo_g2", Name = "Encore Finale", RequiredEra = 1, BonusCash = 300, BonusFans = 150, Slots = new() { new GigSlotRule { Kind = GigSlotKind.PlayerChoice } } },
+                },
+            };
+            Assert(TourProgressionService.CommitBandToTour(db, commitBand.Id, twoGigTour), "Committed Band to dynamic Artist Tribute Tour");
+            var reloadedBand = db.GetBand(commitBand.Id)!;
+            Assert(reloadedBand.ActiveTourId == "artist_test_duo" && reloadedBand.ActiveTourName == "Test Duo Tribute Tour",
+                "ActiveTourId and ActiveTourName persisted in Bands table");
+            var restoredDynamic = TourProgressionService.TryRestoreActiveTour(reloadedBand, tourCatalog);
+            Assert(restoredDynamic != null && restoredDynamic.Id == "artist_test_duo" && restoredDynamic.Gigs.Count == 2,
+                "Dynamic tour snapshot survived restart via TryRestoreActiveTour");
+
+            // Complete Gig 1 of 2 -> NOT yet tour completed, ActiveTourId remains committed
+            var cRes1 = TourProgressionService.CompleteGig(db, engine, commitBand.Id, twoGigTour.Gigs[0],
+                new List<TourGigSongOutcome> { new() { SongHash = "s1", BandStars = 5, AverageHumanPercent = 0.98f } },
+                new[] { commitAcc.Id });
+            Assert(cRes1.Passed && !cRes1.TourCompleted && db.GetBand(commitBand.Id)!.ActiveTourId == "artist_test_duo",
+                "Clearing Gig 1/2 keeps ActiveTourId committed");
+
+            // Complete Gig 2 of 2 -> Auto-detects Tour Completion, pays bonus, records BandCompletedTours, clears ActiveTourId!
+            var cRes2 = TourProgressionService.CompleteGig(db, engine, commitBand.Id, twoGigTour.Gigs[1],
+                new List<TourGigSongOutcome> { new() { SongHash = "s2", BandStars = 5, AverageHumanPercent = 0.99f } },
+                new[] { commitAcc.Id });
+            Assert(cRes2.Passed && cRes2.TourCompleted && cRes2.CompletedTourId == "artist_test_duo",
+                "Clearing final gig auto-detected Tour Completion!");
+            Assert(cRes2.TourCompletionBonusCash == 1000 && cRes2.TourCompletionBonusFans == 600 && cRes2.TourCompletionForgeTokens == 1,
+                "Tour Completion bonuses populated on result");
+            Assert(db.GetBand(commitBand.Id)!.ActiveTourId == string.Empty,
+                "ActiveTourId automatically cleared on Tour Completion so band can pick next tour");
+            Assert(db.IsTourCompletedByBand(commitBand.Id, "artist_test_duo") &&
+                   db.GetBandCompletedTourIds(commitBand.Id).Contains("artist_test_duo"),
+                "BandCompletedTours persisted completed tour");
+            Assert(db.GetAccount(commitAcc.Id)!.ForgeTokens >= 1 && db.GetAccount(commitAcc.Id)!.CurrencyBalance >= 1500,
+                $"Tour Completion bonus cash (${db.GetAccount(commitAcc.Id)!.CurrencyBalance}) & Forge Token credited");
+
+            // Deliberate Abandon Tour test
+            var grungeTour = tourCatalog.GetTour("90s_grunge_alt_circuit")!;
+            Assert(TourProgressionService.CommitBandToTour(db, commitBand.Id, grungeTour), "Committed band to 90s Grunge tour");
+            Assert(db.GetBand(commitBand.Id)!.ActiveTourId == "90s_grunge_alt_circuit", "ActiveTourId set to 90s Grunge");
+            Assert(db.AbandonBandActiveTour(commitBand.Id) && db.GetBand(commitBand.Id)!.ActiveTourId == string.Empty,
+                "Deliberate AbandonBandActiveTour cleared ActiveTourId cleanly");
+
+            // 15. Stage 1: Contextual Tour-Gated Gear Shop Visibility & Purchase Enforcement
+            var freshBand = db.CreateBand("Fresh Era1 Band");
+            var freshShopper = db.CreateAccount("Fresh Shopper");
+            db.TryApplyCurrencyDelta(freshShopper.Id, 10_000, "Seed", "test", "Test shop wallet", out _);
+
+            var noTourVisible = shopCatalog.GetVisibleItemsForBand(
+                freshBand,
+                completedTourIds: new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+                ownedItemIds: new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            Assert(noTourVisible.All(i => i.UnlockScope == ShopUnlockScope.Core && i.RequiredEra == 1),
+                $"Fresh Era 1 band sees ONLY Era 1 Core items (got {noTourVisible.Count}, zero unrelated tour clutter!)");
+            Assert(noTourVisible.Any(i => i.Id == "shop_guitar_obsidian_pulse"),
+                "$1 Obsidian Pulse 3D guitar remains visible for Era 1 Core");
+            Assert(!noTourVisible.Any(i => i.Id == "shop_tour_hw_seattle_flannel") &&
+                   !noTourVisible.Any(i => i.Id == "shop_tour_badge_rb1_hall_of_fame"),
+                "Unrelated ActiveOrCompletedTour and CompletedTourOnly gear is hidden");
+
+            var grungeHw = shopCatalog.GetItem("shop_tour_hw_seattle_flannel")!;
+            var rb1Trophy = shopCatalog.GetItem("shop_tour_badge_rb1_hall_of_fame")!;
+            Assert(!TourProgressionService.PurchaseShopItem(db, engine, freshShopper.Id, 1, grungeHw, out _, out _, freshBand, activeTourTag: null, completedTourTags: null),
+                "Purchasing ActiveOrCompletedTour item rejected while band is NOT on 90s_grunge tour");
+
+            // Commit Fresh Band to 90s Grunge -> ActiveOrCompletedTour item immediately appears & becomes purchasable!
+            TourProgressionService.CommitBandToTour(db, freshBand.Id, grungeTour);
+            freshBand = db.GetBand(freshBand.Id)!;
+            var onGrungeVisible = shopCatalog.GetVisibleItemsForBand(
+                freshBand,
+                completedTourIds: db.GetBandCompletedTourIds(freshBand.Id),
+                ownedItemIds: new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+                activeTourTag: grungeTour.UnlockShopTag);
+            Assert(onGrungeVisible.Any(i => i.Id == "shop_tour_hw_seattle_flannel"),
+                "90s Grunge exclusive highway immediately visible while touring 90s_grunge");
+            Assert(!onGrungeVisible.Any(i => i.Id == "shop_tour_badge_rb1_hall_of_fame"),
+                "RB1 trophy badge still hidden while on 90s Grunge tour");
+            Assert(TourProgressionService.PurchaseShopItem(db, engine, freshShopper.Id, 1, grungeHw, out _, out _, freshBand, activeTourTag: grungeTour.UnlockShopTag),
+                "Purchased 90s Grunge exclusive highway while on active tour!");
+
+            // Commit to RB1 (not yet completed) -> CompletedTourOnly trophy STILL hidden & rejected!
+            var rb1Tour = tourCatalog.GetTour("rb1_world_tour")!;
+            TourProgressionService.CommitBandToTour(db, freshBand.Id, rb1Tour);
+            freshBand = db.GetBand(freshBand.Id)!;
+            Assert(!TourProgressionService.PurchaseShopItem(db, engine, freshShopper.Id, 1, rb1Trophy, out _, out _, freshBand, activeTourTag: rb1Tour.UnlockShopTag),
+                "CompletedTourOnly trophy rejected while RB1 tour is only active (not yet finished)");
+
+            // Complete RB1 tour -> CompletedTourOnly trophy immediately unlocks & becomes purchasable!
+            db.RecordBandTourCompletion(freshBand.Id, "rb1_world_tour", rb1Tour.Name, "Featured", 8, 8, 0, 0, 0, null);
+            var afterRb1Done = shopCatalog.GetVisibleItemsForBand(
+                db.GetBand(freshBand.Id)!,
+                completedTourIds: db.GetBandCompletedTourIds(freshBand.Id),
+                ownedItemIds: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { grungeHw.Id },
+                activeTourTag: null,
+                completedTourTags: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "rb1_world_tour" });
+            Assert(afterRb1Done.Any(i => i.Id == "shop_tour_badge_rb1_hall_of_fame"),
+                "CompletedTourOnly RB1 trophy badge appears after completing rb1_world_tour");
+            Assert(afterRb1Done.Any(i => i.Id == "shop_tour_hw_seattle_flannel"),
+                "Previously owned tour-exclusive item stays visible even after switching/finishing tours");
+            Assert(TourProgressionService.PurchaseShopItem(db, engine, freshShopper.Id, 1, rb1Trophy, out _, out _, db.GetBand(freshBand.Id)!, activeTourTag: null),
+                "Purchased CompletedTourOnly RB1 trophy badge after tour completion!");
 
             Console.WriteLine($"ValidateAccounts: {_passed} passed, {_failed} failed.");
             return _failed == 0 ? 0 : 1;

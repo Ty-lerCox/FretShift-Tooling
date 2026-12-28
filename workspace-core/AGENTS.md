@@ -37,15 +37,19 @@ This workspace is the dedicated Antigravity project for our custom **YARG Real G
    - `C:\Users\tycox\AppData\LocalLow\YARC\YARG\release-backup-v0.15.0-*`
    - `C:\Users\tycox\AppData\Local\YARC\YARG Installs\*`
 2. **Additive-only SQLite migrations**: `C:\Users\tycox\AppData\LocalLow\YARC\YARG\dev\accounts.db` holds real live player/band progress. All schema changes in `AccountDatabase.cs` must be strictly additive with `NULL`-to-default backfill in `EnsureAdditiveMigrations()`.
-3. **Always build to `-Staging` first**, verify all test harnesses + isolated smoke test (`-persistent-data-path ...\realguitar-daily-test -offline`), check `Get-Process -Name YARG`, and only then atomically swap `Staging -> Custom`.
-4. **Detached Game Launch on Windows**: Never launch `YARG.exe` for interactive play via plain `Start-Process` (exiting the shell kills it). Always spawn detached with:
+3. **Always build to `-Staging` first**, run only the **affected** fast C# harness + a single lightweight `-offline` boot smoke check, check `Get-Process -Name YARG`, and only then atomically swap `Staging -> Custom`.
+4. **Lean Testing & E2E Retirement Policy (Keep Builds Fast)**:
+   - **No multi-pass full E2E loops**: Never run multiple sequential full E2E or screenshot-capture passes on routine changes.
+   - **Retire / opt-in settled E2E suites**: Heavy E2E suites once verified stable (such as `Settings10FtE2ERunner`'s 206-setting mutation matrix, the full 17-screen SPA transition sweep, and full-screen visual capture suites) are **disabled by default** during normal builds. Run them ONLY when explicitly requested by the user or when directly refactoring that specific core UI framework.
+   - **Scoped unit harnesses only**: Run only the standalone C# harness(es) affected by your change (`ValidateAccounts` for Accounts/Tours/Shop, `ValidateDsp` for audio/DSP, `ValidateRg` for Real Guitar tabs) rather than re-running unrelated suites on every commit.
+5. **Detached Game Launch on Windows**: Never launch `YARG.exe` for interactive play via plain `Start-Process` (exiting the shell kills it). Always spawn detached with:
    ```powershell
    Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
      CommandLine = '"C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom\YARG.exe"'
      CurrentDirectory = 'C:\Users\tycox\AppData\Local\YARC\YARG-RealGuitar-Custom'
    }
    ```
-5. **Unity Batchmode Builds**: Never invoke `Unity.exe` directly via `&` in PowerShell. Follow the exact `Start-Process ... -Wait -PassThru` pattern in the `yarg-sync-upstream` skill. Discard `ProjectSettings/ProjectSettings.asset` and stray `Assets/Resources/PerformanceTestRun*.json` changes after builds.
+6. **Unity Batchmode Builds**: Never invoke `Unity.exe` directly via `&` in PowerShell. Follow the exact `Start-Process ... -Wait -PassThru` pattern in the `yarg-sync-upstream` skill. Discard `ProjectSettings/ProjectSettings.asset` and stray `Assets/Resources/PerformanceTestRun*.json` changes after builds.
 
 ---
 

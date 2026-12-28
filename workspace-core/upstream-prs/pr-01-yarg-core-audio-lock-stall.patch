@@ -1,0 +1,27 @@
+diff --git a/YARG.Core/Audio/GlobalAudioHandler.cs b/YARG.Core/Audio/GlobalAudioHandler.cs
+index 39337a1..3b565d3 100644
+--- a/YARG.Core/Audio/GlobalAudioHandler.cs
++++ b/YARG.Core/Audio/GlobalAudioHandler.cs
+@@ -547,14 +547,21 @@ namespace YARG.Core.Audio
+ 
+         public static List<InputDeviceInfo> GetAllInputDevices()
+         {
++            AudioManager instance;
+             lock (_instanceLock)
+             {
+                 if (_instance == null)
+                 {
+                     throw new NotInitializedException();
+                 }
+-                return _instance.GetAllInputDevices();
++
++                instance = _instance;
+             }
++
++            // Input enumeration can probe hardware channels for seconds on background threads
++            // (e.g. MicrophoneWatcher). Release _instanceLock before enumerating so main-thread
++            // audio calls do not stall during startup or hot-plug polling.
++            return instance.GetAllInputDevices();
+         }
+ 
+         public static MicDevice? CreateInputDevice(InputDeviceInfo device)

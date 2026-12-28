@@ -158,9 +158,15 @@ Follow the exact staging-first workflow in `skills/yarg-sync-upstream/SKILL.md`:
 
 ---
 
-## Phase 8 — Ongoing Backup Maintenance
+## Phase 8 — Rebuild Custom 3D `.yarginst` Venue Guitars (Optional)
 
-Whenever global skills, OCTAVE/STRUM patches, UG capture scripts, or `YARG-Workspace` harnesses/docs evolve, run the idempotent one-command sync:
+All reusable C# Editor `.yarginst` builders (`YargInstBuilder.cs`, `TourPackBuilder.cs`, `HydraDoubleNeckBuilder.cs`), procedural Python double-neck CAD mesh generator (`build_hydra_doubleneck_mesh.py`), `YARGPKG` CRC32 validator (`build_manifest_and_gallery.py`), and `tour_gear_pack_01_manifest.json` are restored automatically under `C:\Dev\YARG-Workspace\custom-content-lab\` in Phase 2. Follow [`docs/YARGINST_3D_FACTORY_PLAYBOOK.md`](./YARGINST_3D_FACTORY_PLAYBOOK.md) whenever re-exporting `.yarginst` bundles or adding `Mac Build Support (Mono)` `_metal.bytes` shader sub-bundles.
+
+---
+
+## Phase 9 — Ongoing Backup Maintenance
+
+Whenever global skills, OCTAVE/STRUM patches, UG capture scripts, 3D `.yarginst` factory scripts, upstream PR patches, or `YARG-Workspace` harnesses/docs evolve, run the idempotent one-command sync:
 
 ```powershell
 # Preview diffs & run secret/media gate (read-only)
